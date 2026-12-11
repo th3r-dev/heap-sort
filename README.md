@@ -1,7 +1,12 @@
-<h1 align="center">heap-sort</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="heap-sort" width="310" height="64">
+  </picture>
+</h1>
 
 <p align="center">
-  <a href="https://github.com/th3r-dev/heap-sort/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/th3r-dev/heap-sort?sort=semver&label=release&color=7c3aed"></a>
+  <a href="https://github.com/th3r-dev/heap-sort/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/th3r-dev/heap-sort?sort=semver&label=release&color=8B6CEF"></a>
   <a href="https://github.com/th3r-dev/heap-sort/actions/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/github/actions/workflow/status/th3r-dev/heap-sort/ci.yml?branch=dev&label=ci"></a>
   <img alt="obsidian" src="https://img.shields.io/badge/obsidian-%E2%89%A51.15-483699?logo=obsidian&logoColor=white">
   <img alt="sorted in" src="https://img.shields.io/badge/sorted%20in-O(n%20log%20n)-informational">

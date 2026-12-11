@@ -1,6 +1,6 @@
 First release.
 
-![The attachment report](https://github.com/th3r-dev/heap-sort/raw/main/docs/evidence/after.png)
+![heap-sort](https://github.com/th3r-dev/heap-sort/raw/main/docs/assets/social-preview.png)
 
 ## What's in it
 
