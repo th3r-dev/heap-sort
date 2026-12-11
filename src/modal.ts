@@ -45,8 +45,6 @@ export class ReportModal extends Modal {
 		this.setTitle("Attachment heap");
 
 		const top = contentEl.createDiv("hs-top");
-		const search = top.createEl("input", { type: "search", cls: "hs-search", attr: { placeholder: "Find a file", "aria-label": "Find a file" } });
-		search.oninput = () => { this.filter = search.value.trim().toLowerCase(); this.render(); };
 		const mode = top.createDiv({ cls: "hs-seg", attr: { role: "radiogroup", "aria-label": "Layout" } });
 		for (const [v, text] of [["central", "Central"], ["beside", "Beside the note"]] as const) {
 			const b = mode.createEl("button", { text, attr: { role: "radio" } });
@@ -59,6 +57,10 @@ export class ReportModal extends Modal {
 				this.replan();
 			};
 		}
+		// The layout decides every destination, so it comes first; search fills the rest of the row.
+		const search = top.createEl("input", { type: "search", cls: "hs-search", attr: { placeholder: "Find a file", "aria-label": "Find a file" } });
+		search.oninput = () => { this.filter = search.value.trim().toLowerCase(); this.render(); };
+
 		if (!this.plugin.linkUpdatesOn())
 			contentEl.createDiv({ cls: "hs-warn", text: "Link updating is off (Settings → Files and links). Full-path links won't follow moved files." });
 

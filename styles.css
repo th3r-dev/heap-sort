@@ -42,7 +42,7 @@
 .hs-dest { display: flex; align-items: center; gap: var(--size-2-2); flex: 0 1 300px; min-width: 160px; cursor: text; }
 .hs-modal .hs-dest input { flex: 1; min-width: 0; background: transparent; border-color: transparent; box-shadow: none; font-family: var(--font-monospace); font-size: var(--font-ui-smaller); color: var(--text-muted); padding: var(--size-2-2) var(--size-4-1); }
 .hs-modal .hs-dest:hover input, .hs-modal .hs-dest input:focus { background: var(--background-modifier-form-field); border-color: var(--background-modifier-border); color: var(--text-normal); }
-.hs-pen { opacity: 0; }
+.hs-pen { opacity: 0.5; }
 .hs-dest:hover .hs-pen, .hs-dest:focus-within .hs-pen { opacity: 1; }
 
 /* Rows */
