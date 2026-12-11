@@ -1,7 +1,8 @@
-import { Notice, Plugin, PluginSettingTab, TFile, TFolder, debounce, normalizePath, setIcon, type App, type SettingDefinitionItem } from "obsidian";
+import { Notice, Plugin, PluginSettingTab, TFile, TFolder, debounce, normalizePath, type App, type SettingDefinitionItem } from "obsidian";
 import { autoTarget, flushDue, inScope, parent, type Mode, type Plan, type PlanInput } from "./plan.ts";
 import { ReportModal } from "./modal.ts";
 import { History, pickDeleted, pickVersion } from "./history.ts";
+import { ICON, brandLinks, registerIcon } from "./brand.ts";
 
 interface Settings {
 	heap: string;
@@ -53,7 +54,8 @@ export default class HeapSort extends Plugin {
 		this.settings = { ...DEFAULTS, ...((await this.loadData()) as Partial<Settings> | null) };
 		if (!this.settings.heap) this.settings.heap = this.defaultHeap();
 		this.addSettingTab(new HeapSortSettings(this.app, this));
-		this.addRibbonIcon("folder-tree", "Sort attachments", () => this.openReport());
+		registerIcon();
+		this.addRibbonIcon(ICON, "Sort attachments", () => this.openReport());
 		this.addCommand({ id: "open-report", name: "Open attachment report", callback: () => this.openReport() });
 		this.addCommand({ id: "undo-last", name: "Undo last sort", callback: () => void this.undo() });
 		this.addCommand({ id: "restore-deleted", name: "Restore a deleted file", checkCallback: c => this.withHistory(c, h => void pickDeleted(this.app, h)) });
@@ -271,9 +273,7 @@ class HeapSortSettings extends PluginSettingTab {
 					name: "heap-sort is free and open source",
 					desc: "Report bugs on GitHub. Sponsoring keeps it maintained.",
 					render: (setting) => {
-						setting.controlEl.addClass("hs-links");
-						iconLink(setting.controlEl, "github", "GitHub", "https://github.com/th3r-dev/heap-sort");
-						iconLink(setting.controlEl, "heart", "Sponsor", "https://github.com/sponsors/th3r-dev");
+						brandLinks(setting.controlEl);
 					},
 				}],
 			},
@@ -306,8 +306,3 @@ class HeapSortSettings extends PluginSettingTab {
 	}
 }
 
-function iconLink(parent: HTMLElement, icon: string, text: string, href: string) {
-	const a = parent.createEl("a", { cls: "hs-link", href, attr: { target: "_blank", rel: "noopener" } });
-	setIcon(a.createSpan(), icon);
-	a.createSpan({ text });
-}

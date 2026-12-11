@@ -10,7 +10,7 @@
   <a href="https://github.com/th3r-dev/heap-sort/actions/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/github/actions/workflow/status/th3r-dev/heap-sort/ci.yml?branch=dev&label=ci"></a>
   <img alt="obsidian" src="https://img.shields.io/badge/obsidian-%E2%89%A51.15-483699?logo=obsidian&logoColor=white">
   <img alt="sorted in" src="https://img.shields.io/badge/sorted%20in-O(n%20log%20n)-informational">
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
 </p>
 
 Your attachments folder is a heap. This sorts it.
@@ -54,8 +54,11 @@ Needs git (`git --version`) and the desktop app.
 
 ## Install
 
-Until it's in the community directory: copy `main.js`, `manifest.json` and `styles.css` from a release
-into `<vault>/.obsidian/plugins/heap-sort/`, then enable it in Settings → Community plugins.
+In Obsidian: Settings → Community plugins → Browse, search for **heap-sort**, install, enable.
+
+Before it's listed there, copy `main.js`, `manifest.json` and `styles.css` from a
+[release](https://github.com/th3r-dev/heap-sort/releases) into `<vault>/.obsidian/plugins/heap-sort/`,
+then enable it in Settings → Community plugins.
 
 ## Develop
 
@@ -67,3 +70,8 @@ npm run build
 ```
 
 Spec: [SRS.md](SRS.md). Tests: [TEST_PLAN.md](TEST_PLAN.md).
+
+## License
+
+[GPL-3.0](LICENSE). Use it, change it, share it. If you share a changed version, or code built on this one,
+share its source under the same license.

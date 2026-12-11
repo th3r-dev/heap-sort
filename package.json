@@ -9,7 +9,7 @@
 		"test": "node --test src/*.test.ts",
 		"lint": "eslint ."
 	},
-	"license": "MIT",
+	"license": "GPL-3.0-or-later",
 	"devDependencies": {
 		"@types/node": "^26.6.12",
 		"esbuild": "^0.28.2",

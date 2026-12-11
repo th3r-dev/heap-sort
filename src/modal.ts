@@ -1,6 +1,7 @@
 import { App, Menu, Modal, Notice, setIcon } from "obsidian";
 import { plan, type Group, type Move, type Plan, type PlanInput } from "./plan.ts";
 import type HeapSort from "./main.ts";
+import { ICON, brandLinks } from "./brand.ts";
 
 const MB = 1024 * 1024;
 const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
@@ -43,6 +44,7 @@ export class ReportModal extends Modal {
 		const { contentEl, modalEl } = this;
 		modalEl.addClass("hs-modal");
 		this.setTitle("Attachment heap");
+		setIcon(this.titleEl.createSpan({ cls: "hs-logo", prepend: true }), ICON);
 
 		const top = contentEl.createDiv("hs-top");
 		const mode = top.createDiv({ cls: "hs-seg", attr: { role: "radiogroup", "aria-label": "Layout" } });
@@ -69,6 +71,7 @@ export class ReportModal extends Modal {
 		this.bodyEl.setText("Reading the vault…");
 
 		const foot = contentEl.createDiv("hs-foot");
+		brandLinks(foot);
 		this.progressEl = foot.createDiv({ cls: "hs-progress", attr: { "aria-live": "polite" } });
 		foot.createEl("button", { text: "Close" }).onclick = () => this.close();
 		this.goBtn = foot.createEl("button", { cls: "mod-cta" });

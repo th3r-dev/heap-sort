@@ -85,3 +85,7 @@
 .hs-links { display: flex; flex-wrap: wrap; gap: var(--size-4-4); }
 .hs-link { display: inline-flex; align-items: center; gap: var(--size-4-1); color: var(--text-muted); font-size: var(--font-ui-small); text-decoration: none; }
 .hs-link:hover { color: var(--text-normal); }
+.hs-link.is-sponsor:hover { color: var(--color-pink); }
+.hs-logo { display: inline-flex; color: var(--text-normal); }
+.hs-logo svg { width: var(--icon-m); height: var(--icon-m); }
+.hs-modal .modal-title { display: flex; align-items: center; gap: var(--size-4-2); }
