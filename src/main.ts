@@ -1,7 +1,7 @@
 import { Notice, Plugin, PluginSettingTab, TFile, TFolder, debounce, normalizePath, type App, type SettingDefinitionItem } from "obsidian";
 import { autoTarget, flushDue, inScope, parent, type Mode, type Plan, type PlanInput } from "./plan.ts";
 import { ReportModal } from "./modal.ts";
-import { History, pickDeleted, pickVersion } from "./history.ts";
+import { History, historyAvailable, pickDeleted, pickVersion } from "./history.ts";
 import { ICON, brandLinks, registerIcon } from "./brand.ts";
 
 interface Settings {
@@ -32,7 +32,8 @@ export default class HeapSort extends Plugin {
 
 	/** The vault's git history, or undefined when it's off or this isn't the desktop app. */
 	history(): History | undefined {
-		if (!this.settings.history) return undefined;
+		// The setting syncs with the vault, so a phone can see it on; phones have no git, so it stays off there.
+		if (!this.settings.history || !historyAvailable()) return undefined;
 		try { this.hist ??= new History(this.app, () => this.settings.gitPath, () => this.settings.historyLimitMb); }
 		catch (e) { console.error("heap-sort: history unavailable", e); }
 		return this.hist;
@@ -255,7 +256,8 @@ class HeapSortSettings extends PluginSettingTab {
 			{ name: "Subfolder name", desc: "Used by the beside layout.", control: { type: "text", key: "sub", placeholder: "_assets", defaultValue: DEFAULTS.sub } },
 			{ name: "Sort new attachments", desc: "Moves a new file to its note's folder once the note links it.", control: { type: "toggle", key: "autoSort", defaultValue: DEFAULTS.autoSort } },
 			{ name: "Reset folders and pins", desc: "Forgets folder names you typed and files you dragged.", action: () => void this.reset() },
-			{
+			// Git history needs the desktop app.
+			...(historyAvailable() ? [{
 				type: "group",
 				heading: "History",
 				items: [
@@ -265,7 +267,7 @@ class HeapSortSettings extends PluginSettingTab {
 					{ name: "Git program", desc: "Leave empty to use git from the system path.", visible: () => this.plugin.settings.history, control: { type: "text", key: "gitPath", placeholder: "git", defaultValue: "" } },
 					{ name: "History folder", desc: "Kept outside the vault so sync never touches it.", visible: () => this.plugin.settings.history, render: s => { s.controlEl.createEl("code", { text: this.plugin.history()?.gitDir ?? "-" }); } },
 				],
-			},
+			}] satisfies SettingDefinitionItem[] : []),
 			{
 				type: "group",
 				heading: "Support",
