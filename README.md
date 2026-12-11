@@ -13,11 +13,13 @@ Your attachments folder is a heap. This sorts it.
 heap-sort moves each attachment into a folder named after the note that uses it. It shows you the plan
 first, and every link still works after the move.
 
+<p align="center"><img src="docs/report.png" alt="The attachment report: 82 files to move, groups per note folder with their destination folders" width="720"></p>
+
 ## What it does
 
 - **Report.** Run "Open attachment report" (or the folder-tree ribbon icon). You get counts for files to
   move, in place, used by several folders, not linked, and name clashes. Below them, one group per note folder.
-- **Change the plan.** Drag a file onto another group, or pick the group from the row's menu. Click a
+- **Change the plan.** Drag a file onto another group, or use the row's move button to pick one. Click a
   group's folder to rename it. Untick a file to leave it where it is. Search finds any file by name.
 - **Move.** Files are moved with Obsidian's own rename, so links update as they would if you dragged
   the file yourself. Nothing is overwritten or deleted. Folders left empty go to the trash.

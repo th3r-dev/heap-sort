@@ -1,8 +1,10 @@
-import { App, Modal, Notice, setIcon } from "obsidian";
-import { plan, type Group, type Move, type Plan, type PlanInput, type Stat } from "./plan.ts";
+import { App, Menu, Modal, Notice, setIcon } from "obsidian";
+import { plan, type Group, type Move, type Plan, type PlanInput } from "./plan.ts";
 import type HeapSort from "./main.ts";
 
 const MB = 1024 * 1024;
+const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
+
 export const fmtSize = (n: number) =>
 	n >= 1024 * MB ? `${(n / 1024 / MB).toFixed(1)} GB` : n >= MB ? `${(n / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
@@ -30,6 +32,7 @@ export class ReportModal extends Modal {
 	private bodyEl!: HTMLElement;
 	private statsEl!: HTMLElement;
 	private goBtn!: HTMLButtonElement;
+	private progressEl!: HTMLElement;
 
 	constructor(app: App, private plugin: HeapSort) {
 		super(app);
@@ -42,6 +45,8 @@ export class ReportModal extends Modal {
 		this.setTitle("Attachment heap");
 
 		const top = contentEl.createDiv("hs-top");
+		const search = top.createEl("input", { type: "search", cls: "hs-search", attr: { placeholder: "Find a file", "aria-label": "Find a file" } });
+		search.oninput = () => { this.filter = search.value.trim().toLowerCase(); this.render(); };
 		const mode = top.createDiv({ cls: "hs-seg", attr: { role: "radiogroup", "aria-label": "Layout" } });
 		for (const [v, text] of [["central", "Central"], ["beside", "Beside the note"]] as const) {
 			const b = mode.createEl("button", { text, attr: { role: "radio" } });
@@ -54,9 +59,6 @@ export class ReportModal extends Modal {
 				this.replan();
 			};
 		}
-		const search = top.createEl("input", { type: "search", cls: "hs-search", attr: { placeholder: "Find a file", "aria-label": "Find a file" } });
-		search.oninput = () => { this.filter = search.value.trim().toLowerCase(); this.render(); };
-
 		if (!this.plugin.linkUpdatesOn())
 			contentEl.createDiv({ cls: "hs-warn", text: "Link updating is off (Settings → Files and links). Full-path links won't follow moved files." });
 
@@ -65,6 +67,7 @@ export class ReportModal extends Modal {
 		this.bodyEl.setText("Reading the vault…");
 
 		const foot = contentEl.createDiv("hs-foot");
+		this.progressEl = foot.createDiv({ cls: "hs-progress", attr: { "aria-live": "polite" } });
 		foot.createEl("button", { text: "Close" }).onclick = () => this.close();
 		this.goBtn = foot.createEl("button", { cls: "mod-cta" });
 		this.goBtn.onclick = () => void this.go();
@@ -102,23 +105,30 @@ export class ReportModal extends Modal {
 
 		const moving = this.toMove();
 		this.goBtn.disabled = this.busy || !moving.length;
-		this.goBtn.setText(this.busy ? "Moving…" : `Move ${moving.length} files`);
+		if (!this.busy) this.goBtn.setText(moving.length ? `Move ${files(moving.length)}` : "Nothing to move");
 	}
 
 	private renderStats(p: Plan) {
 		const el = this.statsEl;
 		el.empty();
-		const tile = (title: string, s: Stat, tone = "") => {
-			const t = el.createDiv({ cls: `hs-tile ${tone}` });
-			t.createDiv({ cls: "hs-num", text: String(s.count) });
-			t.createDiv({ cls: "hs-cap", text: s.size ? `${title} · ${fmtSize(s.size)}` : title });
+		const moving = this.toMove();
+		const main = el.createDiv("hs-lead");
+		main.createSpan({ cls: "hs-num", text: String(moving.length) });
+		main.createSpan({ cls: "hs-lead-text", text: ` ${moving.length === 1 ? "file" : "files"} to move · ${fmtSize(moving.reduce((a, m) => a + m.size, 0))}` });
+		const facts = el.createDiv("hs-facts");
+		const fact = (n: number, text: string, icon: string, tone = "") => {
+			if (!n) return;
+			const f = tone === "is-bad" ? facts.createEl("button", { cls: `hs-fact ${tone}`, attr: { "aria-label": "Show files whose name is taken" } }) : facts.createSpan({ cls: `hs-fact ${tone}` });
+			// The warning opens the groups holding the clash, so the red lands on the rows it's about.
+			if (tone === "is-bad") f.onclick = () => { for (const g of p.groups) if (g.moves.some(m => m.status === "conflict")) this.open_.add(g.key); this.render(); };
+			setIcon(f.createSpan("hs-fact-icon"), icon);
+			f.createSpan({ text: `${n} ${text}` });
 		};
-		tile("To move", p.stats.move, "is-main");
-		tile("In place", p.stats.inPlace);
-		tile("Several folders", p.stats.shared);
-		tile("Not linked", p.stats.unused);
-		if (p.stats.conflict.count) tile("Name taken", p.stats.conflict, "is-bad");
-		if (p.stats.kept.count) tile("On a canvas", p.stats.kept);
+		fact(p.stats.inPlace.count, "in place", "check");
+		fact(p.stats.shared.count, "in several folders", "share-2");
+		fact(p.stats.unused.count, "not linked", "unlink");
+		fact(p.stats.kept.count, "on a canvas", "layout-dashboard", "is-quiet");
+		fact(p.stats.conflict.count, p.stats.conflict.count === 1 ? "name taken" : "names taken", "alert-triangle", "is-bad");
 	}
 
 	private renderGroup(parent: HTMLElement, g: Group, rows: Move[]) {
@@ -133,55 +143,73 @@ export class ReportModal extends Modal {
 			if (path) this.assign(path, g.key);
 		};
 
+		const toggle = () => { if (this.open_.has(g.key)) this.open_.delete(g.key); else this.open_.add(g.key); this.render(); };
 		const head = sec.createDiv("hs-ghead");
-		const tog = head.createEl("button", { cls: "hs-tog clickable-icon", attr: { "aria-expanded": String(isOpen), "aria-label": `${isOpen ? "Collapse" : "Expand"} ${label(g.key)}` } });
-		setIcon(tog, isOpen ? "chevron-down" : "chevron-right");
-		tog.onclick = () => { if (this.open_.has(g.key)) this.open_.delete(g.key); else this.open_.add(g.key); this.render(); };
-		const name = head.createDiv({ cls: "hs-gname" });
-		setIcon(name.createSpan("hs-gicon"), g.key === "unused" ? "unlink" : g.key === "shared" ? "share-2" : "folder");
-		name.createSpan({ text: label(g.key) });
+		const tog = head.createEl("button", { cls: "hs-tog", attr: { "aria-expanded": String(isOpen) } });
+		setIcon(tog.createSpan("hs-chev"), isOpen ? "chevron-down" : "chevron-right");
+		setIcon(tog.createSpan("hs-gicon"), g.key === "unused" ? "unlink" : g.key === "shared" ? "share-2" : "folder");
+		const full = label(g.key);
+		const cut = g.key.startsWith("note:") ? full.lastIndexOf("/") + 1 : 0;
+		const name = tog.createSpan({ cls: "hs-gname", attr: { title: full } });
+		if (cut) name.createSpan({ cls: "hs-gparent", text: full.slice(0, cut) });
+		name.createSpan({ text: full.slice(cut) });
 		const moving = g.moves.filter(m => m.status === "move");
-		head.createSpan({ cls: "hs-gcount", text: `${moving.length}/${g.moves.length} · ${fmtSize(moving.reduce((a, m) => a + m.size, 0))}` });
+		tog.createSpan({ cls: "hs-gcount", text: `${moving.length} · ${fmtSize(moving.reduce((a, m) => a + m.size, 0))}` });
 
-		const dest = head.createDiv("hs-dest");
-		setIcon(dest.createSpan("hs-arrow"), "arrow-right");
-		const inp = dest.createEl("input", { type: "text", value: g.folder, attr: { "aria-label": `Folder for ${label(g.key)}`, spellcheck: "false" } });
+		const dest = head.createEl("label", { cls: "hs-dest" });
+		setIcon(dest.createSpan({ cls: "hs-arrow", attr: { "aria-hidden": "true" } }), "corner-down-right");
+		const inp = dest.createEl("input", { type: "text", value: g.folder, attr: { "aria-label": `Folder for ${full}`, spellcheck: "false" } });
+		setIcon(dest.createSpan({ cls: "hs-pen", attr: { "aria-hidden": "true" } }), "pencil");
+		inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
 		inp.onchange = async () => {
 			const v = inp.value.trim();
 			if (v) this.plugin.settings.folders[g.key] = v; else delete this.plugin.settings.folders[g.key];
 			await this.plugin.save();
 			this.replan();
 		};
+		tog.onclick = toggle;
 
 		if (!isOpen) return;
 		const list = sec.createDiv({ cls: "hs-rows", attr: { role: "list" } });
-		const groups = this.p?.groups ?? [];
 		for (const m of rows) {
 			const r = list.createDiv({ cls: `hs-row is-${m.status}`, attr: { role: "listitem", draggable: String(m.status !== "kept") } });
 			r.ondragstart = e => { e.dataTransfer?.setData("text/plain", m.path); r.addClass("is-dragging"); };
 			r.ondragend = () => r.removeClass("is-dragging");
 
+			setIcon(r.createSpan({ cls: "hs-grip", attr: { "aria-hidden": "true" } }), "grip-vertical");
 			const cb = r.createEl("input", { type: "checkbox", attr: { "aria-label": `Move ${m.name}` } });
 			cb.checked = m.status === "move" && !this.skip.has(m.path);
 			cb.disabled = m.status !== "move";
 			cb.onchange = () => { if (cb.checked) this.skip.delete(m.path); else this.skip.add(m.path); this.render(); };
 
-			setIcon(r.createSpan("hs-ticon"), typeIcon(m.name));
-			const nm = r.createEl("a", { cls: "hs-name", text: m.name, attr: { title: m.path, href: "#" } });
+			setIcon(r.createSpan({ cls: "hs-ticon", attr: { "aria-hidden": "true" } }), typeIcon(m.name));
+			const cell = r.createDiv("hs-namecell");
+			const nm = cell.createEl("a", { cls: "hs-name", text: m.name, attr: { title: m.path, href: "#" } });
 			nm.onclick = e => { e.preventDefault(); void this.app.workspace.openLinkText(m.path, "", "tab"); };
-			const owner = m.owners[0];
-			r.createSpan({ cls: "hs-owner", text: owner ? owner.slice(owner.lastIndexOf("/") + 1).replace(/\.md$/, "") + (m.owners.length > 1 ? ` +${m.owners.length - 1}` : "") : "—", attr: { title: m.owners.join("\n") } });
+			// Image Converter names files after their note; only show the owner when it says something new.
+			const owner = m.owners[0] ? m.owners[0].slice(m.owners[0].lastIndexOf("/") + 1).replace(/\.md$/, "") : "";
+			if (owner && (!m.name.startsWith(owner) || m.owners.length > 1))
+				cell.createSpan({ cls: "hs-owner", text: m.owners.length > 1 ? `${owner} +${m.owners.length - 1}` : owner, attr: { title: m.owners.join("\n") } });
+			if (m.status !== "move") cell.createSpan({ cls: "hs-chip", text: m.status === "in-place" ? "In place" : m.status === "kept" ? "On a canvas" : "Name taken" });
 			r.createSpan({ cls: "hs-size", text: fmtSize(m.size) });
-			if (m.status !== "move") r.createSpan({ cls: "hs-chip", text: m.status === "in-place" ? "In place" : m.status === "kept" ? "Canvas" : "Name taken" });
 
-			if (m.status === "kept") continue;
-			const sel = r.createEl("select", { cls: "dropdown hs-sel", attr: { "aria-label": `Group for ${m.name}` } });
-			for (const o of groups) sel.createEl("option", { value: o.key, text: label(o.key) });
-			if (!groups.some(o => o.key === "unused")) sel.createEl("option", { value: "unused", text: label("unused") });
-			if (!groups.some(o => o.key === "shared")) sel.createEl("option", { value: "shared", text: label("shared") });
-			sel.value = g.key;
-			sel.onchange = () => this.assign(m.path, sel.value);
+			const mv = r.createEl("button", { cls: "clickable-icon hs-moveto", attr: { "aria-label": `Move ${m.name} to another group` } });
+			setIcon(mv, "folder-input");
+			if (m.status === "kept") mv.disabled = true;
+			else mv.onclick = () => {
+				// Anchored to the button, so a keyboard press opens it in the right place too.
+				const r = mv.getBoundingClientRect();
+				this.groupMenu(m.path, g.key).showAtPosition({ x: r.left, y: r.bottom });
+			};
 		}
+	}
+
+	private groupMenu(path: string, current: string): Menu {
+		const keys = [...new Set([...(this.p?.groups ?? []).map(o => o.key), "shared", "unused"])];
+		const menu = new Menu();
+		for (const k of keys)
+			menu.addItem(i => i.setTitle(label(k)).setIcon(k === "unused" ? "unlink" : k === "shared" ? "share-2" : "folder").setChecked(k === current).onClick(() => this.assign(path, k)));
+		return menu;
 	}
 
 	private assign(path: string, key: string) {
@@ -196,9 +224,11 @@ export class ReportModal extends Modal {
 		this.render();
 		// Pins become settings only when the user commits to a run.
 		Object.assign(this.plugin.settings.pins, this.pins);
-		const { moved, skipped } = await this.plugin.run(this.p, this.skip);
+		const total = this.toMove().length;
+		const { moved, skipped } = await this.plugin.run(this.p, this.skip, n => { this.goBtn.setText(`Moving ${n} of ${total}…`); });
 		this.busy = false;
-		new Notice(`Moved ${moved} files${skipped ? `, skipped ${skipped}` : ""}. Undo: "heap-sort: Undo last sort".`);
+		new Notice(`Moved ${files(moved)}${skipped ? `, skipped ${skipped}` : ""}.`);
+		this.progressEl.setText(moved ? `Moved ${moved}. Undo with "Undo last sort".` : "");
 		this.input = await this.plugin.input();
 		this.pins = { ...this.plugin.settings.pins };
 		this.skip.clear();

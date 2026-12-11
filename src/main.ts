@@ -176,7 +176,7 @@ export default class HeapSort extends Plugin {
 		}
 	}
 
-	async run(p: Plan, skip: Set<string>): Promise<{ moved: number; skipped: number }> {
+	async run(p: Plan, skip: Set<string>, onProgress?: (done: number) => void): Promise<{ moved: number; skipped: number }> {
 		await this.snap("before sort");
 		const done: { from: string; to: string }[] = [];
 		const left = new Set<string>();
@@ -187,6 +187,7 @@ export default class HeapSort extends Plugin {
 				try {
 					if (await this.moveOne(m.path, m.to)) {
 						done.push({ from: m.path, to: m.to });
+						onProgress?.(done.length);
 						left.add(parent(m.path));
 						if (m.pinned) { delete this.settings.pins[m.path]; this.settings.pins[m.to] = g.key; }
 					} else skipped++;
@@ -211,7 +212,7 @@ export default class HeapSort extends Plugin {
 		this.settings.lastRun = [];
 		await this.save();
 		await this.pruneEmpty(new Set(run.map(r => parent(r.to))));
-		new Notice(`Moved ${back} of ${run.length} files back.`);
+		new Notice(`Moved ${back} of ${run.length} back.`);
 		await this.snap("undid last sort");
 	}
 
