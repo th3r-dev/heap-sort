@@ -69,6 +69,10 @@ npm run lint      # same rules as the community review
 npm run build
 ```
 
+Release: write `RELEASE_NOTES.md` on `dev`, then run **Actions → start release** (patch, minor or major).
+It bumps `package.json`, `manifest.json` and `versions.json` on `dev` and opens the release PR into `main`;
+merging it publishes the release. Locally, `npm version patch` does the same bump.
+
 Spec: [SRS.md](SRS.md). Tests: [TEST_PLAN.md](TEST_PLAN.md).
 
 ## License
