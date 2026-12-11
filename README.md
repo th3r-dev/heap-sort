@@ -52,6 +52,17 @@ on demand, that downloads all of them.
 
 Needs git (`git --version`) and the desktop app.
 
+## What it reads
+
+- **Every file path and size in the vault** (`vault.getFiles()`), to find the attachments, the notes and
+  canvases that link them, and to skip big files in the history. Nothing leaves your computer: no network
+  calls, no telemetry.
+- **Links between notes**, from Obsidian's own link index.
+- **Canvas files**, to keep the attachments they show in place.
+- With history on: the vault folder, through git, into `~/.heap-sort/`.
+
+Files are only moved through Obsidian's rename, so links update. Nothing is overwritten or deleted.
+
 ## Install
 
 In Obsidian: Settings → Community plugins → Browse, search for **heap-sort**, install, enable.
