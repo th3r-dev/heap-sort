@@ -28,6 +28,12 @@ export function parseLog(out: string): Entry[] {
 	return entries;
 }
 
+/**
+ * `git log` filter for "Restore a deleted file". Rename detection (-M) turns a move into R, which
+ * --diff-filter=D drops, so a sorted file isn't listed as deleted at its old path.
+ */
+export const DELETED_LOG_ARGS = ["--diff-filter=D", "-M"];
+
 /** Latest deletion per path, newest first, for paths that don't exist again now. */
 export function deletedFiles(log: Entry[], exists: (p: string) => boolean): Entry[] {
 	const seen = new Set<string>();

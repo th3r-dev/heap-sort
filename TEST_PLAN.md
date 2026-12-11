@@ -19,6 +19,7 @@ are copied as they are and every attachment is a sparse file with the same name 
 | T-11 | FR-11 | Glob characters in names escaped; Thai names untouched | unit | pass |
 | T-12 | FR-12 | Log parsing; latest deletion of still-missing files | unit | pass |
 | T-13 | FR-11 | One stable repo name per vault path | unit | pass |
+| T-14 | FR-12 | Deleted-file log uses rename detection, so moved files aren't listed | unit | pass |
 | E-1 | FR-8, §7 | Move 644 files on the vault copy: resolved asset links 553 → 553, unresolved 81 → 81 | e2e | pass |
 | E-2 | FR-8 | Undo: 594 loose files back, empty folders removed, links unchanged | e2e | pass |
 | E-3 | FR-6, FR-10 | Group select moves a row to another group; folder edit saved and shown | e2e | pass |
@@ -27,3 +28,12 @@ are copied as they are and every attachment is a sparse file with the same name 
 | E-6 | FR-11, FR-12 | First snapshot of 1,300 files ~10 s; deleted file listed and restored, same size | e2e | pass |
 | E-7 | FR-13 | Note v1 → v2, restore earlier version → content is v1 | e2e | pass |
 | E-8 | FR-11 | 1.2 GB video not in the history with the 100 MB limit | e2e | pass |
+
+## Git checks
+
+Run against a temporary repo with the plugin's exact git invocation (`--git-dir`/`--work-tree`, same `-c` flags):
+commit, move, commit, then the plugin's commands.
+
+| Test | Requirement | Scenario | Result |
+|---|---|---|---|
+| G-1 | FR-12 | 3 files moved + 1 deleted in one commit: `--no-renames` lists 4, `-M` lists only the deleted one. 1,500 moves in one commit: `-M` lists 0 | pass |

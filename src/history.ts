@@ -5,7 +5,7 @@ import type * as ChildProcess from "child_process";
 import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as PathMod from "path";
-import { LOG_FORMAT, deletedFiles, excludeText, parseLog, repoName, type Entry } from "./git.ts";
+import { DELETED_LOG_ARGS, LOG_FORMAT, deletedFiles, excludeText, parseLog, repoName, type Entry } from "./git.ts";
 
 const req = <T>(id: string): T => (window as unknown as { require: (id: string) => unknown }).require(id) as T;
 const IDENT = ["-c", "user.name=heap-sort", "-c", "user.email=heap-sort@localhost", "-c", "core.quotepath=false"];
@@ -74,7 +74,7 @@ export class History {
 	}
 
 	async deleted(): Promise<Entry[]> {
-		const log = await this.log(["--diff-filter=D", "--no-renames"]);
+		const log = await this.log(DELETED_LOG_ARGS);
 		return deletedFiles(log, p => this.app.vault.getAbstractFileByPath(p) !== null);
 	}
 

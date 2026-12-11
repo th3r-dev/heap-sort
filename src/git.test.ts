@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deletedFiles, exactPattern, excludeText, parseLog, repoName } from "./git.ts";
+import { DELETED_LOG_ARGS, deletedFiles, exactPattern, excludeText, parseLog, repoName } from "./git.ts";
 
 void test("T-10 FR-11 big files are excluded by exact path, fixed patterns always", () => {
 	const t = excludeText([{ path: "Assets/v.mp4", size: 300 * 1024 * 1024 }, { path: "a.png", size: 10 }], 100, ".obsidian");
@@ -30,4 +30,13 @@ void test("T-13 FR-11 one repo per vault, stable name", () => {
 	assert.equal(a, repoName("/Users/me/My Drive/My Vault"));
 	assert.notEqual(a, repoName("/Users/me/Other/My Vault"));
 	assert.match(a, /^My-Vault-[0-9a-f]{8}\.git$/);
+});
+
+void test("T-14 FR-12 moved files are not deleted files: rename detection on, deletions only", () => {
+	assert.ok(DELETED_LOG_ARGS.includes("-M"));
+	assert.ok(DELETED_LOG_ARGS.includes("--diff-filter=D"));
+	assert.ok(!DELETED_LOG_ARGS.includes("--no-renames"));
+	// What git returns with these args after a sort plus one real deletion (see TEST_PLAN, G-1).
+	const log = parseLog("\x1eabc\x1f2026-12-12T10:00:00+07:00\x1fsorted 3 files\nAssets/old.pdf\n");
+	assert.deepEqual(deletedFiles(log, () => false).map(e => e.path), ["Assets/old.pdf"]);
 });
