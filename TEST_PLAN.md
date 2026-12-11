@@ -31,6 +31,13 @@ are copied as they are and every attachment is a sparse file with the same name 
 | E-6 | FR-11, FR-12 | First snapshot of 1,300 files ~10 s; deleted file listed and restored, same size | e2e | pass |
 | E-7 | FR-13 | Note v1 → v2, restore earlier version → content is v1 | e2e | pass |
 | E-8 | FR-11 | 1.2 GB video not in the history with the 100 MB limit | e2e | pass |
+| E-9 | FR-12 | Mock vault, history on, sort 82 files: "Restore a deleted file" lists 0; delete one file: lists only it | e2e | pass |
+| E-10 | FR-13 | File edited before the sort, moved, edited twice: restoring the pre-move version puts "ORIGINAL" into the file at its new path; no copy at the old path | e2e | pass |
+| E-11 | FR-5, FR-9 | New file linked by a note and a canvas stays in the heap after auto-sort settles | e2e | pass |
+
+E-1 to E-8 ran on the build before the review fixes (commit 83bcaa2). E-9 to E-11 ran on this branch after them,
+in a separate Obsidian instance on the mock vault. Not run end to end: item 3 (quitting Obsidian in the middle of
+a run), and E-1 to E-8 again on the copy of the real vault.
 
 ## Git checks
 
