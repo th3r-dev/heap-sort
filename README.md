@@ -10,8 +10,9 @@
 
 Your attachments folder is a heap. This sorts it.
 
-heap-sort moves each attachment into a folder named after the note that uses it. It shows you the plan
-first, and every link still works after the move.
+heap-sort moves each attachment into a folder that mirrors the folder of the note that uses it: an image
+linked from `Projects/Atlas/Kickoff.md` goes to `Assets/Projects/Atlas/`. It shows you the plan first, and
+every link still works after the move.
 
 <p align="center"><img src="docs/report.png" alt="The attachment report: 82 files to move, groups per note folder with their destination folders" width="720"></p>
 
