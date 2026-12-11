@@ -1,0 +1,29 @@
+# Test plan: heap-sort
+
+Unit tests: `npm test` (node --test, `src/*.test.ts`). End-to-end: a second Obsidian instance
+(`--user-data-dir=<scratch> --remote-debugging-port=9333`) on a copy of the real vault, where the notes
+are copied as they are and every attachment is a sparse file with the same name and size. Driven over CDP.
+
+| Test | Requirement | Scenario | Type | Result |
+|---|---|---|---|---|
+| T-1 | FR-1 | Two notes in one folder link a file → that folder's group | unit | pass |
+| T-2 | FR-1 | Owners in two folders → shared; no owner → unused, with size | unit | pass |
+| T-3 | FR-2 | Beside mode, root note, typed folder override | unit | pass |
+| T-4 | FR-3 | File already in its folder is "in place" | unit | pass |
+| T-5 | FR-4 | Target exists; two files to one path (first wins) | unit | pass |
+| T-6 | FR-5 | Canvas-linked file is kept | unit | pass |
+| T-7 | FR-6 | Pin puts a file in another group | unit | pass |
+| T-8 | FR-7 | Scope: heap and `_assets` folders, never notes | unit | pass |
+| T-9 | NFR-1 | 1,000 files / 600 notes plan in < 100 ms (measured ~4 ms) | unit | pass |
+| T-10 | FR-11 | Big files excluded by exact path; fixed patterns always | unit | pass |
+| T-11 | FR-11 | Glob characters in names escaped; Thai names untouched | unit | pass |
+| T-12 | FR-12 | Log parsing; latest deletion of still-missing files | unit | pass |
+| T-13 | FR-11 | One stable repo name per vault path | unit | pass |
+| E-1 | FR-8, §7 | Move 644 files on the vault copy: resolved asset links 553 → 553, unresolved 81 → 81 | e2e | pass |
+| E-2 | FR-8 | Undo: 594 loose files back, empty folders removed, links unchanged | e2e | pass |
+| E-3 | FR-6, FR-10 | Group select moves a row to another group; folder edit saved and shown | e2e | pass |
+| E-4 | FR-6, NFR-2 | Real drag-and-drop onto "Not linked"; search filters rows | e2e | pass |
+| E-5 | FR-9 | New file + note linking it → moved to `Assets/Note/Work/`, link follows | e2e | pass |
+| E-6 | FR-11, FR-12 | First snapshot of 1,300 files ~10 s; deleted file listed and restored, same size | e2e | pass |
+| E-7 | FR-13 | Note v1 → v2, restore earlier version → content is v1 | e2e | pass |
+| E-8 | FR-11 | 1.2 GB video not in the history with the 100 MB limit | e2e | pass |

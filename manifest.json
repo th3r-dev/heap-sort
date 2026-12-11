@@ -1,0 +1,11 @@
+{
+	"id": "heap-sort",
+	"name": "heap-sort",
+	"version": "0.1.0",
+	"minAppVersion": "1.15.0",
+	"description": "Sort a heap of attachments into folders by the note that uses them. See the plan first, drag files between groups, edit folder names, then move with links kept.",
+	"author": "th3r-dev",
+	"authorUrl": "https://github.com/th3r-dev",
+	"fundingUrl": "https://github.com/sponsors/th3r-dev",
+	"isDesktopOnly": false
+}

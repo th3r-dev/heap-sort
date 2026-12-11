@@ -1,0 +1,33 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { deletedFiles, exactPattern, excludeText, parseLog, repoName } from "./git.ts";
+
+void test("T-10 FR-11 big files are excluded by exact path, fixed patterns always", () => {
+	const t = excludeText([{ path: "Assets/v.mp4", size: 300 * 1024 * 1024 }, { path: "a.png", size: 10 }], 100, ".obsidian");
+	assert.match(t, /^\/\.trash\//);
+	assert.ok(t.includes("/.obsidian/workspace*.json"));
+	assert.ok(t.includes("/Assets/v.mp4\n"));
+	assert.ok(!t.includes("a.png"));
+	assert.ok(!excludeText([{ path: "Assets/v.mp4", size: 3e9 }], 0, ".obsidian").includes("v.mp4"));
+});
+
+void test("T-11 FR-11 special characters are escaped", () => {
+	assert.equal(exactPattern("A/[x] *#1?.png"), "/A/\\[x\\] \\*\\#1\\?.png");
+	assert.equal(exactPattern("ไฟล์ (ร่าง).webp"), "/ไฟล์ (ร่าง).webp");
+});
+
+void test("T-12 FR-12 parse log and keep the latest deletion of files still missing", () => {
+	const out = "\x1eaaa\x1f2026-12-12T10:00:00+07:00\x1fauto\nAssets/x.png\nNote/n.md\n\x1ebbb\x1f2026-12-11T10:00:00+07:00\x1fauto\nAssets/x.png\n";
+	const log = parseLog(out);
+	assert.equal(log.length, 3);
+	assert.deepEqual(log[0], { hash: "aaa", date: "2026-12-12T10:00:00+07:00", subject: "auto", path: "Assets/x.png" });
+	const del = deletedFiles(log, p => p === "Note/n.md");
+	assert.deepEqual(del.map(e => [e.hash, e.path]), [["aaa", "Assets/x.png"]]);
+});
+
+void test("T-13 FR-11 one repo per vault, stable name", () => {
+	const a = repoName("/Users/me/My Drive/My Vault");
+	assert.equal(a, repoName("/Users/me/My Drive/My Vault"));
+	assert.notEqual(a, repoName("/Users/me/Other/My Vault"));
+	assert.match(a, /^My-Vault-[0-9a-f]{8}\.git$/);
+});
