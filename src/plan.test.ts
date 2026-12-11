@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plan, groupFolder, inScope, type PlanInput } from "./plan.ts";
+import { plan, flushDue, groupFolder, inScope, type PlanInput } from "./plan.ts";
 
 const base = (o: Partial<PlanInput> = {}): PlanInput => ({
 	assets: [],
@@ -96,4 +96,14 @@ void test("T-9 NFR-1 1000 files plan under 100 ms", () => {
 	assert.ok(performance.now() - t < 100);
 	assert.equal(p.stats.move.count, 1000);
 	assert.equal(p.groups.length, 60);
+});
+
+void test("T-16 FR-8 undo list is saved during a run, batched", () => {
+	assert.equal(flushDue(0, 60_000), false); // nothing new to save
+	assert.equal(flushDue(1, 10), false);
+	assert.equal(flushDue(25, 10), true); // every 25 moves
+	assert.equal(flushDue(3, 2000), true); // or every 2 s on slow moves
+	let saves = 0, unsaved = 0;
+	for (let i = 0; i < 644; i++) if (flushDue(++unsaved, 0)) { saves++; unsaved = 0; }
+	assert.equal(saves, 25); // 644 fast moves: 25 saves during the run, not 644
 });

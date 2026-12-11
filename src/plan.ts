@@ -78,3 +78,6 @@ export function plan(i: PlanInput): Plan {
 	for (const g of sorted) g.moves.sort((a, b) => a.name.localeCompare(b.name));
 	return { groups: sorted, stats };
 }
+
+/** During a run, save the undo list every `every` moves or `ms` milliseconds, whichever comes first. */
+export const flushDue = (unsaved: number, sinceMs: number, every = 25, ms = 2000) => unsaved >= every || (unsaved > 0 && sinceMs >= ms);

@@ -1,5 +1,5 @@
 import { Notice, Plugin, PluginSettingTab, TFile, TFolder, debounce, normalizePath, setIcon, type App, type SettingDefinitionItem } from "obsidian";
-import { base, groupFolder, groupOf, inScope, parent, type Mode, type Plan, type PlanInput } from "./plan.ts";
+import { base, flushDue, groupFolder, groupOf, inScope, parent, type Mode, type Plan, type PlanInput } from "./plan.ts";
 import { ReportModal } from "./modal.ts";
 import { History, pickDeleted, pickVersion } from "./history.ts";
 
@@ -181,22 +181,25 @@ export default class HeapSort extends Plugin {
 		const done: { from: string; to: string }[] = [];
 		const left = new Set<string>();
 		let skipped = 0;
+		// Saved as it grows, so a run cut short by a crash or quit can still be undone.
+		let unsaved = 0, savedAt = Date.now();
 		for (const g of p.groups)
 			for (const m of g.moves) {
 				if (m.status !== "move" || skip.has(m.path)) continue;
 				try {
 					if (await this.moveOne(m.path, m.to)) {
 						done.push({ from: m.path, to: m.to });
+						if (done.length === 1) this.settings.lastRun = done;
 						onProgress?.(done.length);
 						left.add(parent(m.path));
 						if (m.pinned) { delete this.settings.pins[m.path]; this.settings.pins[m.to] = g.key; }
+						if (flushDue(++unsaved, Date.now() - savedAt)) { await this.save(); unsaved = 0; savedAt = Date.now(); }
 					} else skipped++;
 				} catch (e) {
 					skipped++;
 					console.error("heap-sort: move failed", m.path, e);
 				}
 			}
-		if (done.length) this.settings.lastRun = done;
 		await this.save();
 		await this.pruneEmpty(left);
 		if (done.length) await this.snap(`sorted ${done.length} files`);
