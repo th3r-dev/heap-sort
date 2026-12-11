@@ -41,3 +41,4 @@ commit, move, commit, then the plugin's commands.
 |---|---|---|---|
 | G-1 | FR-12 | 3 files moved + 1 deleted in one commit: `--no-renames` lists 4, `-M` lists only the deleted one. 1,500 moves in one commit: `-M` lists 0 | pass |
 | G-2 | FR-13 | After a move, `checkout <oldest> -- <current path>` fails with "pathspec did not match"; `show <oldest>:<path in that commit>` returns the old bytes | pass |
+| G-3 | FR-11 | `diff --cached --quiet` after `add --all`: no commits + staged file → 1, no commits + nothing → 0, committed + no change → 0, edit → 1, delete → 1 | pass |

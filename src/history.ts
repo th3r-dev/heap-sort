@@ -14,6 +14,8 @@ export class History {
 	private chain: Promise<unknown> = Promise.resolve();
 	readonly gitDir: string;
 	private readonly work: string;
+	/** info/exclude as last written, so it's only rewritten when a file crosses the size limit or the limit changes. */
+	private exclude?: string;
 
 	constructor(private app: App, private gitPath: () => string, private limitMb: () => number) {
 		const adapter = app.vault.adapter;
@@ -30,6 +32,21 @@ export class History {
 				[...IDENT, `--git-dir=${this.gitDir}`, `--work-tree=${this.work}`, ...args],
 				{ cwd: this.work, maxBuffer },
 				(err, stdout, stderr) => (err ? reject(new Error(stderr.trim() || err.message)) : resolve(stdout)),
+			);
+		});
+	}
+
+	/** Exit code for commands that answer with it (0 or 1); anything else is an error. */
+	private gitCode(args: string[]): Promise<number> {
+		return new Promise((resolve, reject) => {
+			req<typeof ChildProcess>("child_process").execFile(
+				this.gitPath() || "git",
+				[...IDENT, `--git-dir=${this.gitDir}`, `--work-tree=${this.work}`, ...args],
+				{ cwd: this.work },
+				(err, _out, stderr) => {
+					const code = err ? (err as { code?: unknown }).code : 0;
+					if (code === 0 || code === 1) resolve(code); else reject(new Error(stderr.trim() || String(err?.message)));
+				},
 			);
 		});
 	}
@@ -53,7 +70,8 @@ export class History {
 		return next;
 	}
 
-	private async ensureRepo() {
+	/** Before anything that writes the index: create the repo once, clear a crash's lock, refresh info/exclude if it changed. */
+	private async prepareWrite() {
 		const fs = req<typeof Fs>("fs");
 		if (!fs.existsSync(this.gitDir)) {
 			fs.mkdirSync(this.gitDir, { recursive: true });
@@ -61,17 +79,24 @@ export class History {
 		}
 		// Only this plugin uses this repo and every call is queued, so a lock left here is from a crash.
 		fs.rmSync(`${this.gitDir}/index.lock`, { force: true });
-		const files = this.app.vault.getFiles().map(f => ({ path: f.path, size: f.stat.size }));
-		fs.mkdirSync(`${this.gitDir}/info`, { recursive: true });
-		fs.writeFileSync(`${this.gitDir}/info/exclude`, excludeText(files, this.limitMb(), this.app.vault.configDir));
+		// File sizes come from Obsidian's in-memory index; nothing on disk is read to build this.
+		const text = excludeText(this.app.vault.getFiles().map(f => ({ path: f.path, size: f.stat.size })), this.limitMb(), this.app.vault.configDir);
+		if (text === this.exclude) return;
+		const file = `${this.gitDir}/info/exclude`;
+		if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) {
+			fs.mkdirSync(`${this.gitDir}/info`, { recursive: true });
+			fs.writeFileSync(file, text);
+		}
+		this.exclude = text;
 	}
 
 	/** Commits whatever changed. Returns false when nothing did. */
 	snapshot(reason: string): Promise<boolean> {
 		return this.queue(async () => {
-			await this.ensureRepo();
+			await this.prepareWrite();
 			await this.git(["add", "--all"]);
-			if (!(await this.git(["status", "--porcelain"])).trim()) return false;
+			// Index against HEAD only: status would scan the whole work tree a second time. Exit 1 = staged changes.
+			if (await this.gitCode(["diff", "--cached", "--quiet"]) === 0) return false;
 			await this.git(["commit", "--quiet", "--no-verify", "-m", reason]);
 			return true;
 		});
@@ -79,7 +104,7 @@ export class History {
 
 	private async log(args: string[]): Promise<Entry[]> {
 		return this.queue(async () => {
-			await this.ensureRepo();
+			if (!req<typeof Fs>("fs").existsSync(this.gitDir)) return []; // reading never creates the repo
 			try { return parseLog(await this.git(["log", "--name-only", `--format=${LOG_FORMAT}`, ...args])); }
 			catch { return []; } // no commit yet
 		});
@@ -97,7 +122,7 @@ export class History {
 	/** Brings a deleted file back at its old path, as it was just before the deletion. Snapshots first so it can be undone. */
 	async restoreDeleted(e: Entry) {
 		await this.snapshot(`before restoring ${e.path}`);
-		await this.queue(() => this.git(["checkout", `${e.hash}^`, "--", e.path]));
+		await this.queue(async () => { await this.prepareWrite(); return this.git(["checkout", `${e.hash}^`, "--", e.path]); });
 		await this.snapshot(`restored ${e.path}`);
 	}
 
