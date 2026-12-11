@@ -1,13 +1,28 @@
 // Vault history in git. The repository lives outside the vault (in ~/.heap-sort), so a synced vault
 // (Google Drive, iCloud, Dropbox) never carries a .git folder that sync could corrupt.
-import { FileSystemAdapter, FuzzySuggestModal, Notice, type App, type TFile } from "obsidian";
-import type * as ChildProcess from "child_process";
-import type * as Fs from "fs";
-import type * as Os from "os";
-import type * as PathMod from "path";
+import { FileSystemAdapter, FuzzySuggestModal, Notice, Platform, type App, type TFile } from "obsidian";
 import { DELETED_LOG_ARGS, LOG_FORMAT, blobRef, deletedFiles, excludeText, parseLog, repoName, type Entry } from "./git.ts";
 
-const req = <T>(id: string): T => (window as unknown as { require: (id: string) => unknown }).require(id) as T;
+// Only the parts of Node this file uses, typed here so no Node module is imported (mobile has none).
+type ExecError = Error & { code?: unknown };
+type ExecFile = (file: string, args: string[], opts: { cwd: string; maxBuffer?: number; encoding?: "buffer" },
+	cb: (err: ExecError | null, stdout: string | Uint8Array, stderr: string | Uint8Array) => void) => void;
+interface Node {
+	child_process: { execFile: ExecFile };
+	fs: {
+		existsSync(p: string): boolean;
+		mkdirSync(p: string, o: { recursive: boolean }): unknown;
+		rmSync(p: string, o: { force: boolean }): void;
+		readFileSync(p: string, enc: "utf8"): string;
+		writeFileSync(p: string, data: string): void;
+	};
+	os: { homedir(): string };
+	path: { join(...parts: string[]): string };
+}
+const req = <K extends keyof Node>(id: K): Node[K] => {
+	if (!Platform.isDesktopApp) throw new Error("History needs the desktop app.");
+	return (window as unknown as { require: (id: string) => Node[K] }).require(id);
+};
 const IDENT = ["-c", "user.name=heap-sort", "-c", "user.email=heap-sort@localhost", "-c", "core.quotepath=false"];
 
 export class History {
@@ -21,17 +36,17 @@ export class History {
 		const adapter = app.vault.adapter;
 		if (!(adapter instanceof FileSystemAdapter)) throw new Error("History needs the desktop app.");
 		this.work = adapter.getBasePath();
-		const path = req<typeof PathMod>("path");
-		this.gitDir = path.join(req<typeof Os>("os").homedir(), ".heap-sort", repoName(this.work));
+		const path = req("path");
+		this.gitDir = path.join(req("os").homedir(), ".heap-sort", repoName(this.work));
 	}
 
 	private git(args: string[], maxBuffer = 64 * 1024 * 1024): Promise<string> {
 		return new Promise((resolve, reject) => {
-			req<typeof ChildProcess>("child_process").execFile(
+			req("child_process").execFile(
 				this.gitPath() || "git",
 				[...IDENT, `--git-dir=${this.gitDir}`, `--work-tree=${this.work}`, ...args],
 				{ cwd: this.work, maxBuffer },
-				(err, stdout, stderr) => (err ? reject(new Error(stderr.trim() || err.message)) : resolve(stdout)),
+				(err, stdout, stderr) => (err ? reject(new Error(String(stderr).trim() || err.message)) : resolve(String(stdout))),
 			);
 		});
 	}
@@ -39,13 +54,13 @@ export class History {
 	/** Exit code for commands that answer with it (0 or 1); anything else is an error. */
 	private gitCode(args: string[]): Promise<number> {
 		return new Promise((resolve, reject) => {
-			req<typeof ChildProcess>("child_process").execFile(
+			req("child_process").execFile(
 				this.gitPath() || "git",
 				[...IDENT, `--git-dir=${this.gitDir}`, `--work-tree=${this.work}`, ...args],
 				{ cwd: this.work },
 				(err, _out, stderr) => {
-					const code = err ? (err as { code?: unknown }).code : 0;
-					if (code === 0 || code === 1) resolve(code); else reject(new Error(stderr.trim() || String(err?.message)));
+					const code = err ? err.code : 0;
+					if (code === 0 || code === 1) resolve(code); else reject(new Error(String(stderr).trim() || String(err?.message)));
 				},
 			);
 		});
@@ -54,11 +69,15 @@ export class History {
 	/** A file's bytes at a revision (`<hash>:<path>`), untouched by text decoding. */
 	private blob(ref: string): Promise<ArrayBuffer> {
 		return new Promise((resolve, reject) => {
-			req<typeof ChildProcess>("child_process").execFile(
+			req("child_process").execFile(
 				this.gitPath() || "git",
 				[...IDENT, `--git-dir=${this.gitDir}`, "show", ref],
 				{ cwd: this.work, encoding: "buffer", maxBuffer: Infinity },
-				(err, stdout, stderr) => (err ? reject(new Error(stderr.toString().trim() || err.message)) : resolve(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.byteLength))),
+				(err, stdout, stderr) => {
+					if (err) return reject(new Error(String(stderr).trim() || err.message));
+					const b = stdout as Uint8Array; // encoding "buffer" gives bytes
+					resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
+				},
 			);
 		});
 	}
@@ -72,7 +91,7 @@ export class History {
 
 	/** Before anything that writes the index: create the repo once, clear a crash's lock, refresh info/exclude if it changed. */
 	private async prepareWrite() {
-		const fs = req<typeof Fs>("fs");
+		const fs = req("fs");
 		if (!fs.existsSync(this.gitDir)) {
 			fs.mkdirSync(this.gitDir, { recursive: true });
 			await this.git(["init", "--quiet"]);
@@ -104,7 +123,7 @@ export class History {
 
 	private async log(args: string[]): Promise<Entry[]> {
 		return this.queue(async () => {
-			if (!req<typeof Fs>("fs").existsSync(this.gitDir)) return []; // reading never creates the repo
+			if (!req("fs").existsSync(this.gitDir)) return []; // reading never creates the repo
 			try { return parseLog(await this.git(["log", "--name-only", `--format=${LOG_FORMAT}`, ...args])); }
 			catch { return []; } // no commit yet
 		});
