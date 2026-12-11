@@ -52,8 +52,9 @@ jobs:
           cache: npm
       - if: steps.version.outputs.new == 'true'
         run: npm ci && npm run lint && npm test && npm run build
+      # GitHub refuses attestations on user-owned private repos; this turns on by itself once the repo is public.
       - name: Attest build provenance (lets users verify the files were built here)
-        if: steps.version.outputs.new == 'true'
+        if: steps.version.outputs.new == 'true' && !github.event.repository.private
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
