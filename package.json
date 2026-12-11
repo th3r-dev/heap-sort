@@ -1,0 +1,27 @@
+{
+	"name": "heap-sort",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc --noEmit && node esbuild.config.mjs production",
+		"test": "node --test src/*.test.ts",
+		"lint": "eslint ."
+	},
+	"license": "MIT",
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"esbuild": "^0.28.2",
+		"eslint": "^9.39.5",
+		"eslint-plugin-obsidianmd": "^0.6.0",
+		"obsidian": "^1.16.0",
+		"typescript": "~5.9",
+		"typescript-eslint": "^8.75.0"
+	},
+	"overrides": {
+		"eslint-plugin-n": {
+			"minimatch": "^11.0.10"
+		}
+	}
+}
