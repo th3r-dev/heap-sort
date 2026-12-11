@@ -1,0 +1,56 @@
+# Starts a release. Run it from Actions → "start release", pick patch, minor or major.
+#
+# On dev it runs `npm version`, which bumps package.json and, through version-bump.mjs, manifest.json and
+# versions.json; checks lint, tests and build; commits the bump to dev; then opens the release pull request
+# from dev into main. Merging that PR runs release.yml, which publishes the release.
+# Write RELEASE_NOTES.md for the new version on dev before you run this.
+name: start release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version goes up
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run lint -- --max-warnings 0 && npm test && npm run build
+      - name: Bump the version in package.json, manifest.json and versions.json
+        id: v
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version "${{ inputs.bump }}" --no-git-tag-version
+          v=$(node -p "require('./manifest.json').version")
+          [ "$v" = "$(node -p "require('./package.json').version")" ]
+          node -e "process.exit(require('./versions.json')['$v'] ? 0 : 1)"
+          git add package.json package-lock.json manifest.json versions.json
+          git commit -m "chore(release): $v"
+          git push origin dev
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Open the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          gh pr create --base main --head dev --title "release: $v" --body "$(printf 'Release %s. Merging this publishes it (release.yml).\n\n## Release notes\n\n%s\n' "$v" "$(cat RELEASE_NOTES.md)")"
