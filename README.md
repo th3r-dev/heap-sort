@@ -50,7 +50,8 @@ Turn on **Keep history** to save versions of the vault with git:
 The first snapshot reads every file in the vault. If the vault is in a cloud folder that streams files
 on demand, that downloads all of them.
 
-Needs git (`git --version`) and the desktop app.
+Needs git (`git --version`) and the desktop app. On a phone or tablet the history settings and commands are hidden,
+even when the setting syncs over from a computer.
 
 ## What it reads
 
@@ -62,6 +63,11 @@ Needs git (`git --version`) and the desktop app.
 - With history on: the vault folder, through git, into `~/.heap-sort/`.
 
 Files are only moved through Obsidian's rename, so links update. Nothing is overwritten or deleted.
+
+## Mobile
+
+Works on iPhone, iPad and Android: the report, drag and drop, moving, undo and sorting new attachments.
+History is desktop only (phones have no git).
 
 ## Install
 

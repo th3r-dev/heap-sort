@@ -19,8 +19,11 @@ interface Node {
 	os: { homedir(): string };
 	path: { join(...parts: string[]): string };
 }
+/** Git and Node exist only in the desktop app; isMobile also covers Obsidian's mobile emulation. */
+export const historyAvailable = () => Platform.isDesktopApp && !Platform.isMobile;
+
 const req = <K extends keyof Node>(id: K): Node[K] => {
-	if (!Platform.isDesktopApp) throw new Error("History needs the desktop app.");
+	if (!historyAvailable()) throw new Error("History needs the desktop app.");
 	return (window as unknown as { require: (id: string) => Node[K] }).require(id);
 };
 const IDENT = ["-c", "user.name=heap-sort", "-c", "user.email=heap-sort@localhost", "-c", "core.quotepath=false"];
