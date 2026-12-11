@@ -1,5 +1,5 @@
 import { Notice, Plugin, PluginSettingTab, TFile, TFolder, debounce, normalizePath, setIcon, type App, type SettingDefinitionItem } from "obsidian";
-import { base, flushDue, groupFolder, groupOf, inScope, parent, type Mode, type Plan, type PlanInput } from "./plan.ts";
+import { autoTarget, flushDue, inScope, parent, type Mode, type Plan, type PlanInput } from "./plan.ts";
 import { ReportModal } from "./modal.ts";
 import { History, pickDeleted, pickVersion } from "./history.ts";
 
@@ -227,14 +227,16 @@ export default class HeapSort extends Plugin {
 		try {
 			const owners = this.owners();
 			const now = Date.now();
+			let canvas: Set<string> | undefined;
 			for (const [path, seen] of [...this.pending]) {
 				const f = this.app.vault.getAbstractFileByPath(path);
 				if (!(f instanceof TFile) || now - seen > PENDING_TTL_MS) { this.pending.delete(path); continue; }
-				const key = groupOf(owners[path] ?? []);
-				if (!key.startsWith("note:") || now - f.stat.mtime < SETTLE_MS) continue;
+				if (now - f.stat.mtime < SETTLE_MS) continue;
+				canvas ??= await this.canvasLinked(); // read once per sweep, only when a file is ready
+				const to = autoTarget(path, owners[path] ?? [], canvas, this.settings);
+				if (to === "wait") continue;
 				this.pending.delete(path);
-				const to = `${groupFolder(key, this.settings)}/${base(path)}`;
-				if (to !== path) await this.moveOne(path, to).catch(e => console.error("heap-sort: auto-sort failed", path, e));
+				if (to !== "keep") await this.moveOne(path, to).catch(e => console.error("heap-sort: auto-sort failed", path, e));
 			}
 		} finally { this.sweeping = false; }
 	}

@@ -79,5 +79,17 @@ export function plan(i: PlanInput): Plan {
 	return { groups: sorted, stats };
 }
 
+/**
+ * Auto-sort's decision for one new file: a target path, "wait" until a single note folder links it,
+ * or "keep" when it stays put for good: a canvas uses it (FR-5, as in plan()) or it's already there.
+ */
+export function autoTarget(path: string, owners: string[], canvasLinked: Set<string>, i: Pick<PlanInput, "mode" | "heap" | "sub" | "folders">): string {
+	if (canvasLinked.has(path)) return "keep";
+	const key = groupOf(owners);
+	if (!key.startsWith("note:")) return "wait";
+	const to = join(groupFolder(key, i), base(path));
+	return to === path ? "keep" : to;
+}
+
 /** During a run, save the undo list every `every` moves or `ms` milliseconds, whichever comes first. */
 export const flushDue = (unsaved: number, sinceMs: number, every = 25, ms = 2000) => unsaved >= every || (unsaved > 0 && sinceMs >= ms);

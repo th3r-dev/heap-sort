@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plan, flushDue, groupFolder, inScope, type PlanInput } from "./plan.ts";
+import { plan, autoTarget, flushDue, groupFolder, inScope, type PlanInput } from "./plan.ts";
 
 const base = (o: Partial<PlanInput> = {}): PlanInput => ({
 	assets: [],
@@ -106,4 +106,18 @@ void test("T-16 FR-8 undo list is saved during a run, batched", () => {
 	let saves = 0, unsaved = 0;
 	for (let i = 0; i < 644; i++) if (flushDue(++unsaved, 0)) { saves++; unsaved = 0; }
 	assert.equal(saves, 25); // 644 fast moves: 25 saves during the run, not 644
+});
+
+void test("T-17 FR-5 FR-9 auto-sort keeps canvas files, waits for one owner folder, else moves", () => {
+	const i = base();
+	const none = new Set<string>();
+	assert.equal(autoTarget("Assets/a.png", ["A/n.md"], new Set(["Assets/a.png"]), i), "keep");
+	assert.equal(autoTarget("Assets/a.png", [], none, i), "wait");
+	assert.equal(autoTarget("Assets/a.png", ["A/n.md", "B/m.md"], none, i), "wait");
+	assert.equal(autoTarget("Assets/A/a.png", ["A/n.md"], none, i), "keep");
+	assert.equal(autoTarget("Assets/a.png", ["A/n.md"], none, i), "Assets/A/a.png");
+	// Same answer as the report gives for that file.
+	const p = plan(base({ assets: [{ path: "Assets/c.png", size: 1 }], links: { "Assets/c.png": ["A/n.md"] }, canvasLinked: new Set(["Assets/c.png"]) }));
+	assert.equal(find(p, "Assets/c.png").m.status, "kept");
+	assert.equal(autoTarget("Assets/c.png", ["A/n.md"], new Set(["Assets/c.png"]), i), "keep");
 });
