@@ -20,6 +20,7 @@ are copied as they are and every attachment is a sparse file with the same name 
 | T-12 | FR-12 | Log parsing; latest deletion of still-missing files | unit | pass |
 | T-13 | FR-11 | One stable repo name per vault path | unit | pass |
 | T-14 | FR-12 | Deleted-file log uses rename detection, so moved files aren't listed | unit | pass |
+| T-15 | FR-13 | A version is read from its path in that commit (`<hash>:<old path>`), a deletion from `<hash>^` | unit | pass |
 | E-1 | FR-8, §7 | Move 644 files on the vault copy: resolved asset links 553 → 553, unresolved 81 → 81 | e2e | pass |
 | E-2 | FR-8 | Undo: 594 loose files back, empty folders removed, links unchanged | e2e | pass |
 | E-3 | FR-6, FR-10 | Group select moves a row to another group; folder edit saved and shown | e2e | pass |
@@ -37,3 +38,4 @@ commit, move, commit, then the plugin's commands.
 | Test | Requirement | Scenario | Result |
 |---|---|---|---|
 | G-1 | FR-12 | 3 files moved + 1 deleted in one commit: `--no-renames` lists 4, `-M` lists only the deleted one. 1,500 moves in one commit: `-M` lists 0 | pass |
+| G-2 | FR-13 | After a move, `checkout <oldest> -- <current path>` fails with "pathspec did not match"; `show <oldest>:<path in that commit>` returns the old bytes | pass |

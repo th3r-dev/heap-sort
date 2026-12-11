@@ -5,7 +5,7 @@ import type * as ChildProcess from "child_process";
 import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as PathMod from "path";
-import { DELETED_LOG_ARGS, LOG_FORMAT, deletedFiles, excludeText, parseLog, repoName, type Entry } from "./git.ts";
+import { DELETED_LOG_ARGS, LOG_FORMAT, blobRef, deletedFiles, excludeText, parseLog, repoName, type Entry } from "./git.ts";
 
 const req = <T>(id: string): T => (window as unknown as { require: (id: string) => unknown }).require(id) as T;
 const IDENT = ["-c", "user.name=heap-sort", "-c", "user.email=heap-sort@localhost", "-c", "core.quotepath=false"];
@@ -30,6 +30,18 @@ export class History {
 				[...IDENT, `--git-dir=${this.gitDir}`, `--work-tree=${this.work}`, ...args],
 				{ cwd: this.work, maxBuffer },
 				(err, stdout, stderr) => (err ? reject(new Error(stderr.trim() || err.message)) : resolve(stdout)),
+			);
+		});
+	}
+
+	/** A file's bytes at a revision (`<hash>:<path>`), untouched by text decoding. */
+	private blob(ref: string): Promise<ArrayBuffer> {
+		return new Promise((resolve, reject) => {
+			req<typeof ChildProcess>("child_process").execFile(
+				this.gitPath() || "git",
+				[...IDENT, `--git-dir=${this.gitDir}`, "show", ref],
+				{ cwd: this.work, encoding: "buffer", maxBuffer: Infinity },
+				(err, stdout, stderr) => (err ? reject(new Error(stderr.toString().trim() || err.message)) : resolve(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.byteLength))),
 			);
 		});
 	}
@@ -82,11 +94,22 @@ export class History {
 		return this.log(["--follow", "--", path]);
 	}
 
-	/** Brings a file back as it was in `hash` (or just before, for a deletion). Snapshots first so it can be undone. */
-	async restore(e: Entry, beforeCommit: boolean) {
+	/** Brings a deleted file back at its old path, as it was just before the deletion. Snapshots first so it can be undone. */
+	async restoreDeleted(e: Entry) {
 		await this.snapshot(`before restoring ${e.path}`);
-		await this.queue(() => this.git(["checkout", beforeCommit ? `${e.hash}^` : e.hash, "--", e.path]));
+		await this.queue(() => this.git(["checkout", `${e.hash}^`, "--", e.path]));
 		await this.snapshot(`restored ${e.path}`);
+	}
+
+	/**
+	 * Puts an earlier version into the file at its current path. `e.path` is where the file was in that
+	 * commit (log --follow), which differs after a sort, so the bytes are read there and written here.
+	 */
+	async restoreVersion(e: Entry, file: TFile) {
+		await this.snapshot(`before restoring ${file.path}`);
+		const data = await this.queue(() => this.blob(blobRef(e, false)));
+		await this.app.vault.modifyBinary(file, data);
+		await this.snapshot(`restored ${file.path}`);
 	}
 }
 
@@ -105,11 +128,11 @@ export class EntryPicker extends FuzzySuggestModal<Entry> {
 export async function pickDeleted(app: App, h: History) {
 	const list = await h.deleted();
 	if (!list.length) { new Notice("No deleted files in the history."); return; }
-	new EntryPicker(app, list, e => void h.restore(e, true).then(() => new Notice(`Restored ${e.path}`), (err: Error) => new Notice(`Restore failed: ${err.message}`)), "Restore a deleted file", true).open();
+	new EntryPicker(app, list, e => void h.restoreDeleted(e).then(() => new Notice(`Restored ${e.path}`), (err: Error) => new Notice(`Restore failed: ${err.message}`)), "Restore a deleted file", true).open();
 }
 
 export async function pickVersion(app: App, h: History, file: TFile) {
 	const list = await h.versions(file.path);
 	if (list.length < 1) { new Notice("No saved versions of this file yet."); return; }
-	new EntryPicker(app, list, e => void h.restore({ ...e, path: file.path }, false).then(() => new Notice(`Restored ${file.name} from ${when(e.date)}`), (err: Error) => new Notice(`Restore failed: ${err.message}`)), `Restore ${file.name} from`, false).open();
+	new EntryPicker(app, list, e => void h.restoreVersion(e, file).then(() => new Notice(`Restored ${file.name} from ${when(e.date)}`), (err: Error) => new Notice(`Restore failed: ${err.message}`)), `Restore ${file.name} from`, false).open();
 }

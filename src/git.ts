@@ -34,6 +34,12 @@ export function parseLog(out: string): Entry[] {
  */
 export const DELETED_LOG_ARGS = ["--diff-filter=D", "-M"];
 
+/**
+ * The blob to read for a restore: `<hash>:<path the file had in that commit>`. For a deletion the file
+ * is gone in `hash` itself, so read the commit before it.
+ */
+export const blobRef = (e: Entry, beforeCommit: boolean) => `${e.hash}${beforeCommit ? "^" : ""}:${e.path}`;
+
 /** Latest deletion per path, newest first, for paths that don't exist again now. */
 export function deletedFiles(log: Entry[], exists: (p: string) => boolean): Entry[] {
 	const seen = new Set<string>();
