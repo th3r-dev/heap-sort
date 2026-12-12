@@ -1,6 +1,6 @@
-Mobile support.
+Quick look.
 
-- **Works on iPhone, iPad and Android.** Use the report, drag and drop, move, undo, and have new attachments sorted for you, all on a phone or tablet.
-- **History stays on the computer.** Phones have no git, so the history settings and commands are hidden there, even when the "Keep history" setting syncs over from a computer. Before, a synced setting could make the phone retry and log an error on every change.
+- **See a file before you move it.** Click a file's type icon in the report. Images, video, audio and PDFs open in a preview with the file's size and folder. Other files, and files that can't be read (such as a cloud file that isn't downloaded), get a plain message instead of a broken image.
+- **Step through a group.** ← and → go to the previous and next file in the same group, wrapping at the ends. Open takes you to the file.
 
 heap-sort is open source under GPL-3.0.

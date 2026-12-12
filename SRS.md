@@ -53,6 +53,9 @@ a link? It must also keep new attachments sorted after that.
   snapshotting first so the restore itself can be undone.
 - FR-10: The modal shall show the counts and sizes for to-move, in place, shared, unused and conflicts,
   filter rows by name, and let each group's folder be edited in place.
+- FR-14: Clicking a row's type icon shall open a preview of that file (image, video, audio or PDF, else a
+  "no preview" box; a file that fails to load or no longer exists gets a message, not a broken element),
+  show its size and folder, step to the other files in the group with ← → (wrapping), and open the file.
 
 ## 5. Non-functional requirements
 - NFR-1: Planning 1,000 files with 600 notes takes under 100 ms (pure function, no I/O).

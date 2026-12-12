@@ -27,6 +27,8 @@ every link still works after the move.
   move, in place, used by several folders, not linked, and name clashes. Below them, one group per note folder.
 - **Change the plan.** Drag a file onto another group, or use the row's move button to pick one. Click a
   group's folder to rename it. Untick a file to leave it where it is. Search finds any file by name.
+- **Quick look.** Click a file's type icon to see it before it moves: images, video, audio and PDFs show
+  in place, with its size and folder. ← and → step through the rest of the group. Open takes you to the file.
 - **Move.** Files are moved with Obsidian's own rename, so links update as they would if you dragged
   the file yourself. Nothing is overwritten or deleted. Folders left empty go to the trash.
 - **Undo.** "Undo last sort" moves every file back.
