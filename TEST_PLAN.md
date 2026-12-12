@@ -26,6 +26,8 @@ are copied as they are and every attachment is a sparse file with the same name 
 | T-18 | FR-14 | Preview kind comes from the extension, any case; no extension → other | unit | pass |
 | T-19 | FR-14 | Stepping through a group wraps at both ends; one file stays put | unit | pass |
 | T-20 | FR-10, FR-14 | Sizes read as KB, MB, GB | unit | pass |
+| T-21 | FR-15 | Line diff: a change and an append show with 1 line of context, unchanged runs fold, identical text folds to one gap, an over-cap diff returns null | unit | pass |
+| T-22 | FR-15 | UTF-8 (Thai) reads as text; PNG bytes and invalid UTF-8 don't; byte compare on equal, different and different-length buffers | unit | pass |
 | E-1 | FR-8, §7 | Move 644 files on the vault copy: resolved asset links 553 → 553, unresolved 81 → 81 | e2e | pass |
 | E-2 | FR-8 | Undo: 594 loose files back, empty folders removed, links unchanged | e2e | pass |
 | E-3 | FR-6, FR-10 | Group select moves a row to another group; folder edit saved and shown | e2e | pass |
@@ -37,6 +39,9 @@ are copied as they are and every attachment is a sparse file with the same name 
 | E-9 | FR-12 | Mock vault, history on, sort 82 files: "Restore a deleted file" lists 0; delete one file: lists only it | e2e | pass |
 | E-10 | FR-13 | File edited before the sort, moved, edited twice: restoring the pre-move version puts "ORIGINAL" into the file at its new path; no copy at the old path | e2e | pass |
 | E-11 | FR-5, FR-9 | New file linked by a note and a canvas stays in the heap after auto-sort settles | e2e | pass |
+| E-12 | FR-15 | Mock vault, history on: a note edited twice; the older version shows −3/+3 lines (April/Monday/Action out, March/Friday/Budget back); Restore writes the old text | e2e | pass |
+| E-13 | FR-15 | The newest version equals the file: "same" message, Restore disabled. A PNG with a trimmed version: "Not a text file", 145 KB then vs 146 KB now | e2e | pass |
+| E-14 | README | README rendered in Obsidian: the old relative logo path resolves to `app://obsidian.md/docs/...` and fails; the new raw.githubusercontent.com URL loads | e2e | pass |
 
 E-1 to E-8 ran on the build before the review fixes (commit 83bcaa2). E-9 to E-11 ran on this branch after them,
 in a separate Obsidian instance on the mock vault. Not run end to end: item 3 (quitting Obsidian in the middle of

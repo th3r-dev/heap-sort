@@ -1,7 +1,8 @@
 // Vault history in git. The repository lives outside the vault (in ~/.heap-sort), so a synced vault
 // (Google Drive, iCloud, Dropbox) never carries a .git folder that sync could corrupt.
-import { FileSystemAdapter, FuzzySuggestModal, Notice, Platform, type App, type TFile } from "obsidian";
-import { DELETED_LOG_ARGS, LOG_FORMAT, blobRef, deletedFiles, excludeText, parseLog, repoName, type Entry } from "./git.ts";
+import { FileSystemAdapter, FuzzySuggestModal, Modal, Notice, Platform, type App, type TFile } from "obsidian";
+import { DELETED_LOG_ARGS, LOG_FORMAT, asText, blobRef, sameBytes, deletedFiles, excludeText, lineDiff, parseLog, repoName, type Entry } from "./git.ts";
+import { fmtSize } from "./kind.ts";
 
 // Only the parts of Node this file uses, typed here so no Node module is imported (mobile has none).
 type ExecError = Error & { code?: unknown };
@@ -141,6 +142,11 @@ export class History {
 		return this.log(["--follow", "--", path]);
 	}
 
+	/** The file's bytes in that commit, at the path it had then. */
+	readVersion(e: Entry): Promise<ArrayBuffer> {
+		return this.queue(() => this.blob(blobRef(e, false)));
+	}
+
 	/** Brings a deleted file back at its old path, as it was just before the deletion. Snapshots first so it can be undone. */
 	async restoreDeleted(e: Entry) {
 		await this.snapshot(`before restoring ${e.path}`);
@@ -154,7 +160,7 @@ export class History {
 	 */
 	async restoreVersion(e: Entry, file: TFile) {
 		await this.snapshot(`before restoring ${file.path}`);
-		const data = await this.queue(() => this.blob(blobRef(e, false)));
+		const data = await this.readVersion(e);
 		await this.app.vault.modifyBinary(file, data);
 		await this.snapshot(`restored ${file.path}`);
 	}
@@ -181,5 +187,51 @@ export async function pickDeleted(app: App, h: History) {
 export async function pickVersion(app: App, h: History, file: TFile) {
 	const list = await h.versions(file.path);
 	if (list.length < 1) { new Notice("No saved versions of this file yet."); return; }
-	new EntryPicker(app, list, e => void h.restoreVersion(e, file).then(() => new Notice(`Restored ${file.name} from ${when(e.date)}`), (err: Error) => new Notice(`Restore failed: ${err.message}`)), `Restore ${file.name} from`, false).open();
+	new EntryPicker(app, list, e => new VersionModal(app, h, file, e).open(), `Restore ${file.name} from`, false).open();
+}
+
+/** What restoring a version would change in the file, with Restore and Cancel. */
+export class VersionModal extends Modal {
+	constructor(app: App, private h: History, private file: TFile, private e: Entry) { super(app); }
+
+	onOpen() {
+		this.modalEl.addClass("hs-version");
+		this.setTitle(`${this.file.name} · ${when(this.e.date)}`);
+		const body = this.contentEl.createDiv({ cls: "hs-vbody", text: "Reading this version…" });
+		const bar = this.contentEl.createDiv("hs-foot");
+		bar.createEl("button", { text: "Cancel" }).onclick = () => this.close();
+		const restore = bar.createEl("button", { cls: "mod-cta", text: "Restore this version" });
+		restore.disabled = true;
+		restore.onclick = () => {
+			restore.disabled = true;
+			void this.h.restoreVersion(this.e, this.file).then(
+				() => { new Notice(`Restored ${this.file.name} from ${when(this.e.date)}`); this.close(); },
+				(err: Error) => { new Notice(`Restore failed: ${err.message}`); restore.disabled = false; });
+		};
+		Promise.all([this.h.readVersion(this.e), this.app.vault.readBinary(this.file)]).then(([then, now]) => {
+			body.empty();
+			restore.disabled = this.show(body, then, now);
+		}, (err: Error) => body.setText(`Can't read this version: ${err.message}`));
+	}
+
+	/** Fills the body; returns true when the version equals the current file, so there's nothing to restore. */
+	private show(body: HTMLElement, then: ArrayBuffer, now: ArrayBuffer): boolean {
+		const a = asText(now), b = asText(then);
+		const same = sameBytes(then, now);
+		if (same) { body.createDiv({ cls: "hs-vnote", text: "This version is the same as the file now." }); return true; }
+		const diff = a !== null && b !== null ? lineDiff(a, b) : null;
+		if (!diff) {
+			const why = a === null || b === null ? "Not a text file, so there are no lines to compare." : "Too many changed lines to compare.";
+			body.createDiv({ cls: "hs-vnote", text: `${why} This version is ${fmtSize(then.byteLength)}; the file now is ${fmtSize(now.byteLength)}.` });
+			return false;
+		}
+		const del = diff.filter(l => l.op === "-").length, add = diff.filter(l => l.op === "+").length;
+		body.createDiv({ cls: "hs-vnote", text: `Restoring removes ${del} ${del === 1 ? "line" : "lines"} (red, −) and brings back ${add} (green, +).` });
+		const pre = body.createEl("pre", { cls: "hs-diff" });
+		for (const l of diff) {
+			if (l.op === "…") pre.createDiv({ cls: "hs-dgap", text: `⋯ ${l.skipped} unchanged ${l.skipped === 1 ? "line" : "lines"}` });
+			else pre.createDiv({ cls: l.op === "+" ? "hs-dadd" : l.op === "-" ? "hs-ddel" : "hs-dctx", text: `${l.op} ${l.text}` });
+		}
+		return false;
+	}
 }
