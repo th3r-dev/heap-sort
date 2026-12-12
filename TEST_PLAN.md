@@ -23,6 +23,9 @@ are copied as they are and every attachment is a sparse file with the same name 
 | T-15 | FR-13 | A version is read from its path in that commit (`<hash>:<old path>`), a deletion from `<hash>^` | unit | pass |
 | T-16 | FR-8 | The undo list is saved every 25 moves or 2 s during a run (644 moves → 25 saves), plus once at the end | unit | pass |
 | T-17 | FR-5, FR-9 | Auto-sort keeps canvas-linked files (same as the report), waits for a single owner folder, keeps files already in place | unit | pass |
+| T-18 | FR-14 | Preview kind comes from the extension, any case; no extension → other | unit | pass |
+| T-19 | FR-14 | Stepping through a group wraps at both ends; one file stays put | unit | pass |
+| T-20 | FR-10, FR-14 | Sizes read as KB, MB, GB | unit | pass |
 | E-1 | FR-8, §7 | Move 644 files on the vault copy: resolved asset links 553 → 553, unresolved 81 → 81 | e2e | pass |
 | E-2 | FR-8 | Undo: 594 loose files back, empty folders removed, links unchanged | e2e | pass |
 | E-3 | FR-6, FR-10 | Group select moves a row to another group; folder edit saved and shown | e2e | pass |

@@ -2,25 +2,15 @@ import { App, Menu, Modal, Notice, setIcon } from "obsidian";
 import { plan, type Group, type Move, type Plan, type PlanInput } from "./plan.ts";
 import type HeapSort from "./main.ts";
 import { ICON, brandLinks } from "./brand.ts";
+import { ICONS, fmtSize, kind } from "./kind.ts";
+import { PreviewModal } from "./preview.ts";
 
-const MB = 1024 * 1024;
 const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
-
-export const fmtSize = (n: number) =>
-	n >= 1024 * MB ? `${(n / 1024 / MB).toFixed(1)} GB` : n >= MB ? `${(n / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 const label = (key: string) =>
 	key === "shared" ? "Used by several folders" : key === "unused" ? "Not linked" : key.slice(5) || "Vault root";
 
-const typeIcon = (name: string) => {
-	const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-	if (/^(png|jpe?g|webp|gif|svg|avif|bmp)$/.test(ext)) return "image";
-	if (/^(mp4|webm|mov|mkv)$/.test(ext)) return "film";
-	if (/^(m4a|mp3|wav|ogg|flac)$/.test(ext)) return "audio-lines";
-	if (/^(xlsx?|csv)$/.test(ext)) return "sheet";
-	if (ext === "pdf") return "file-text";
-	return "file";
-};
+const typeIcon = (name: string) => ICONS[kind(name)];
 
 export class ReportModal extends Modal {
 	private input?: PlanInput;
@@ -187,7 +177,9 @@ export class ReportModal extends Modal {
 			cb.disabled = m.status !== "move";
 			cb.onchange = () => { if (cb.checked) this.skip.delete(m.path); else this.skip.add(m.path); this.render(); };
 
-			setIcon(r.createSpan({ cls: "hs-ticon", attr: { "aria-hidden": "true" } }), typeIcon(m.name));
+			const pv = r.createEl("button", { cls: "clickable-icon hs-ticon", attr: { "aria-label": `Preview ${m.name}` } });
+			setIcon(pv, typeIcon(m.name));
+			pv.onclick = () => new PreviewModal(this.app, rows.map(x => x.path), rows.indexOf(m)).open();
 			const cell = r.createDiv("hs-namecell");
 			const nm = cell.createEl("a", { cls: "hs-name", text: m.name, attr: { title: m.path, href: "#" } });
 			nm.onclick = e => { e.preventDefault(); void this.app.workspace.openLinkText(m.path, "", "tab"); };
