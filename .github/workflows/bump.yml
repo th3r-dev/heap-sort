@@ -3,7 +3,7 @@
 # On dev it runs `npm version`, which bumps package.json and, through version-bump.mjs, manifest.json and
 # versions.json; checks lint, tests and build; commits the bump to dev; then opens the release pull request
 # from dev into main. Merging that PR runs release.yml, which publishes the release.
-# Write RELEASE_NOTES.md for the new version on dev before you run this.
+# Write RELEASE_NOTES.md for the new version, and add it to CHANGELOG.md, on dev before you run this.
 name: start release
 
 on:
