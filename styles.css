@@ -102,3 +102,12 @@
 .hs-logo { display: inline-flex; color: var(--text-normal); }
 .hs-logo svg { width: var(--icon-m); height: var(--icon-m); }
 .hs-modal .modal-title { display: flex; align-items: center; gap: var(--size-4-2); }
+
+/* Version view */
+.hs-version { width: min(900px, 94vw); }
+.hs-vnote { color: var(--text-muted); margin-bottom: var(--size-4-2); }
+.hs-diff { max-height: 60vh; overflow: auto; margin: 0 0 var(--size-4-3); padding: var(--size-4-2) 0; border-radius: var(--radius-m); background: var(--background-secondary); font-family: var(--font-monospace); font-size: var(--font-ui-small); }
+.hs-diff > div { padding: 0 var(--size-4-3); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hs-dadd { background: rgba(var(--color-green-rgb), 0.15); }
+.hs-ddel { background: rgba(var(--color-red-rgb), 0.15); }
+.hs-dgap { color: var(--text-faint); font-style: italic; }
