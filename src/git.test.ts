@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DELETED_LOG_ARGS, blobRef, deletedFiles, exactPattern, excludeText, parseLog, repoName } from "./git.ts";
+import { DELETED_LOG_ARGS, asText, blobRef, deletedFiles, exactPattern, excludeText, lineDiff, parseLog, repoName, sameBytes } from "./git.ts";
 
 void test("T-10 FR-11 big files are excluded by exact path, fixed patterns always", () => {
 	const t = excludeText([{ path: "Assets/v.mp4", size: 300 * 1024 * 1024 }, { path: "a.png", size: 10 }], 100, ".obsidian");
@@ -47,4 +47,26 @@ void test("T-15 FR-13 a version is read from the path it had in that commit", ()
 	assert.equal(blobRef(log[1], false), "old:Assets/a.png");
 	assert.equal(blobRef(log[0], false), "new:Assets/Note/a.png");
 	assert.equal(blobRef({ hash: "del", date: "", subject: "", path: "Assets/x.pdf" }, true), "del^:Assets/x.pdf");
+});
+
+void test("T-21 FR-15 line diff: changes with context, unchanged runs folded", () => {
+	const a = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"].join("\n");
+	const b = ["1", "2", "3", "4", "5", "six", "7", "8", "9", "10", "11"].join("\n");
+	assert.deepEqual(lineDiff(a, b, 1), [
+		{ op: "…", skipped: 4 }, { op: " ", text: "5" }, { op: "-", text: "6" }, { op: "+", text: "six" }, { op: " ", text: "7" },
+		{ op: "…", skipped: 2 }, { op: " ", text: "10" }, { op: "+", text: "11" },
+	]);
+	assert.deepEqual(lineDiff("same", "same"), [{ op: "…", skipped: 1 }]);
+	assert.deepEqual(lineDiff("", "new"), [{ op: "-", text: "" }, { op: "+", text: "new" }]);
+	assert.equal(lineDiff("a\nb\nc", "x\ny\nz", 3, 4), null);
+});
+
+void test("T-22 FR-15 text vs binary, byte compare", () => {
+	const enc = (s: string) => new TextEncoder().encode(s).buffer;
+	assert.equal(asText(enc("สวัสดี\n")), "สวัสดี\n");
+	assert.equal(asText(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 1]).buffer), null);
+	assert.equal(asText(new Uint8Array([0xff, 0xfe]).buffer), null);
+	assert.equal(sameBytes(enc("ab"), enc("ab")), true);
+	assert.equal(sameBytes(enc("ab"), enc("ac")), false);
+	assert.equal(sameBytes(enc("ab"), enc("abc")), false);
 });

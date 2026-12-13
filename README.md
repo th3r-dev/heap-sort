@@ -1,16 +1,16 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo-light.svg" alt="heap-sort" width="310" height="64">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/th3r-dev/heap-sort/main/docs/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/th3r-dev/heap-sort/main/docs/assets/logo-light.svg" alt="heap-sort" width="310" height="64">
   </picture>
 </h1>
 
 <p align="center">
   <a href="https://github.com/th3r-dev/heap-sort/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/th3r-dev/heap-sort?sort=semver&label=release&color=8B6CEF"></a>
-  <a href="https://github.com/th3r-dev/heap-sort/actions/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/github/actions/workflow/status/th3r-dev/heap-sort/ci.yml?branch=dev&label=ci"></a>
+  <a href="https://github.com/th3r-dev/heap-sort/actions/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/github/actions/workflow/status/th3r-dev/heap-sort/ci.yml?branch=dev&event=push&label=ci"></a>
   <img alt="obsidian" src="https://img.shields.io/badge/obsidian-%E2%89%A51.15-483699?logo=obsidian&logoColor=white">
   <img alt="sorted in" src="https://img.shields.io/badge/sorted%20in-O(n%20log%20n)-informational">
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
+  <a href="https://github.com/th3r-dev/heap-sort/blob/main/LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
 </p>
 
 Your attachments folder is a heap. This sorts it.
@@ -19,7 +19,7 @@ heap-sort moves each attachment into a folder that mirrors the folder of the not
 linked from `Projects/Atlas/Kickoff.md` goes to `Assets/Projects/Atlas/`. It shows you the plan first, and
 every link still works after the move.
 
-<p align="center"><img src="docs/report.png" alt="The attachment report: 82 files to move, groups per note folder with their destination folders" width="720"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/th3r-dev/heap-sort/main/docs/report.png" alt="The attachment report: 82 files to move, groups per note folder with their destination folders" width="720"></p>
 
 ## What it does
 
@@ -44,6 +44,8 @@ Turn on **Keep history** to save versions of the vault with git:
 
 - "Restore a deleted file" lists every file deleted since history started. Pick one to bring it back.
 - "Restore this file from history" (also in a file's right-click menu) brings back an earlier version.
+  Pick one and you first see what restoring changes: the lines it removes and brings back for a note, the
+  size then and now for an image or other file.
 - A snapshot is taken after changes stop for 60 s, and before and after every sort.
 - The repository is in `~/.heap-sort/`, one per vault, outside the vault. A vault synced with Google
   Drive, iCloud or Dropbox never contains a `.git` folder that sync could break.
@@ -70,6 +72,10 @@ Files are only moved through Obsidian's rename, so links update. Nothing is over
 
 Works on iPhone, iPad and Android: the report, drag and drop, moving, undo and sorting new attachments.
 History is desktop only (phones have no git).
+
+## Changes
+
+What changed in each release: [CHANGELOG.md](https://github.com/th3r-dev/heap-sort/blob/main/CHANGELOG.md).
 
 ## Install
 

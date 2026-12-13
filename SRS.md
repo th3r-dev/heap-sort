@@ -56,6 +56,10 @@ a link? It must also keep new attachments sorted after that.
 - FR-14: Clicking a row's type icon shall open a preview of that file (image, video, audio or PDF, else a
   "no preview" box; a file that fails to load or no longer exists gets a message, not a broken element),
   show its size and folder, step to the other files in the group with ← → (wrapping), and open the file.
+- FR-15: Picking a version in "Restore this file from history" shall show what restoring would change before
+  it changes anything: for text (valid UTF-8, no NUL) a line diff from the current file to that version with
+  unchanged runs folded to 3 lines of context; for other files, or a diff too big to compute, the size then
+  and now. Restore shall be disabled when the version's bytes equal the current file's.
 
 ## 5. Non-functional requirements
 - NFR-1: Planning 1,000 files with 600 notes takes under 100 ms (pure function, no I/O).
